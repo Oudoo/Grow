@@ -86,6 +86,20 @@ or `src/generated` — the server rebuilds them, and the 50MB cap is real.
 > and it serves Next in-process (Passenger owns the socket, so it must not spawn
 > `next start`).
 
+> **The production build uses webpack, not Turbopack (`next build --webpack`).** Since late
+> 2026 Hostinger's build sandbox refuses loopback TCP connections: a process that listens on
+> `127.0.0.1` cannot connect to its own port (`ECONNREFUSED`, measured in a build on
+> 2026-12-29). Turbopack runs PostCSS (Tailwind) in a pool of Node helper processes that
+> connect back to it over exactly such a socket, so every build died at `globals.css` with
+> `TurbopackInternalError … node process exited before we could connect to it`. The same
+> commit had built there in September. webpack runs PostCSS in-process and is unaffected.
+> `next dev` still uses Turbopack locally. Two things keep the webpack build working:
+> the `--webpack` flag in `apps/grow/package.json`, and the **positive**
+> `NEXT_RUNTIME === "nodejs"` block around the worker import in
+> `apps/grow/src/instrumentation.ts` — with an early `return` instead, webpack follows the
+> import into the Edge bundle and fails on `http`/`net`/`tls`. If Hostinger restores loopback
+> in the sandbox, dropping the flag goes back to Turbopack with no other change.
+
 > **Never commit `.next`.** Hostinger genuinely runs `next build` on the server — its
 > build logs show it emitting all 68 routes. A committed build was checked out and then
 > built over, leaving the app serving a mix of two builds: `/portfolio` and `/engine`

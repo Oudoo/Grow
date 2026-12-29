@@ -7,15 +7,20 @@
  * and logged; it can never take the web server down.
  */
 export async function register() {
-  if (process.env.NEXT_RUNTIME !== "nodejs") return;
-  if (!process.env.DATABASE_URL) {
-    console.warn("[instrumentation] DATABASE_URL not set — skipping in-process workers.");
-    return;
-  }
-  try {
-    const { startInProcessWorkers } = await import("@growengine/worker");
-    startInProcessWorkers();
-  } catch (err) {
-    console.error("[instrumentation] failed to start in-process workers:", err);
+  // Keep the Node-only import INSIDE a positive NEXT_RUNTIME check. The bundler
+  // replaces NEXT_RUNTIME at build time and drops this whole block from the Edge
+  // bundle; with an early `return` instead, webpack still follows the import and
+  // fails on Node built-ins (http, net, tls) pulled in by the worker.
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    if (!process.env.DATABASE_URL) {
+      console.warn("[instrumentation] DATABASE_URL not set — skipping in-process workers.");
+      return;
+    }
+    try {
+      const { startInProcessWorkers } = await import("@growengine/worker");
+      startInProcessWorkers();
+    } catch (err) {
+      console.error("[instrumentation] failed to start in-process workers:", err);
+    }
   }
 }
