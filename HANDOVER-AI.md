@@ -338,10 +338,11 @@ Then `hosting_deployJsApplication` with `domain: growcdx.com`, `archivePath: <zi
 resolves `app_type: other`, `entry_file: server.js`, builds on the host (`npm run build`,
 about 3 minutes), then Passenger restarts onto `hbuilds/versions/<uuid>/nodejs`.
 
-- **Every `git push` to `main` also triggers a Hostinger git build**, which fails its
-  Next-standalone validator 2–3 minutes later and changes nothing — but it **queues ahead of
-  an archive build** started after it, adding those minutes. Push after deploying, or turn
-  off auto-deploy in hPanel → Git.
+- **Update, 2026-12-29: a `git push` to `main` now deploys.** The git build used to fail
+  Hostinger's Next-standalone check because the website's stored build settings said app type
+  `next`. They are now `other` + entry file `server.js`, the values the archive builds always
+  ran with, so a push builds and deploys the same way. The archive route above still works as
+  a fallback. See `DEPLOYMENT.md` for the settings and what to do if they are re-detected.
 - Verify (§10.2) before believing a deploy: `/api/health` (a new field or the `pid`
   changing), `/api/health/db`, the runtime log's first 30 lines, and the 200/307 sweep.
 - Rollback: build the archive from the previous commit (`git archive <hash>`) and deploy it
@@ -1003,8 +1004,9 @@ VEXA_WEBHOOK_SECRET=<openssl rand -hex 24>
 ## 10. Operations runbook
 
 ### 10.1 Deploy
-§3.7. Commit first; the archive is built from `git archive HEAD`. Push **after** the archive
-build completes, or accept a doomed git build queued in front of yours.
+§3.7. Since 2026-12-29 a push to `main` deploys on its own. For an archive deploy, commit
+first (the archive is built from `git archive HEAD`) and push after it completes, so the two
+builds do not queue behind each other.
 
 ### 10.2 Verify a deploy (do all four)
 1. `curl -s https://growcdx.com/api/health` — a field only the new build has, or a changed
@@ -1144,8 +1146,8 @@ Anthropic helper needs them.
 3. **Owner: external uptime monitor** on `https://growcdx.com/api/health/db`, 5-minute
    interval. Nothing pages anyone today.
 4. **Reclaim `nodejs/stderr.log`** (6.7 GB) — §10.9.
-5. **Git auto-deploy noise**: each push queues a failing build ahead of archive builds. Turn it
-   off in hPanel → Git, or always push after deploying.
+5. ~~Git auto-deploy noise~~ — resolved 2026-12-29: the stored build settings are `other` +
+   `server.js`, so a push to `main` deploys (§3.7, `DEPLOYMENT.md`).
 6. **Purge the 32 old queue rows** (console → Purge finished queue rows) once the first real
    jobs have run; cosmetic.
 7. **WhatsApp / Telegram group agent** — deferred by the owner. Constraint found: a bot cannot

@@ -1,20 +1,40 @@
 # GROW — Hostinger Deployment Guide (free tier, $0)
 
-## Production today: growcdx.com — deploy by ARCHIVE, not git
+## Production today: growcdx.com — push to `main` deploys
 
-> **Do not deploy by pushing to `main`. It builds and then fails.** As of
-> 2026-08-24 Hostinger's post-build validator rejects this app with
-> `ERROR: Next.js build produced no standalone server or static output`, because
-> the site is registered as framework `next` while the app boots through our own
-> root `server.js` rather than Next's standalone output. The build compiles fine
-> and `publish-to-passenger.mjs` still copies it into the app root, but Hostinger
-> marks the deploy **failed** and never restarts, so the new build does not go
-> live. Pushes to `main` are safe (the site stays up on the old build) — they just
-> don't deploy.
+Pushing to `main` builds and deploys growcdx.com through Hostinger's GitHub
+integration. The website's stored Node.js build settings must stay as below —
+they are what a git build runs with:
 
-**The working deploy is an archive upload**, which auto-detects the app correctly:
-`app_type: other`, `entry_file: server.js` — matching what Passenger actually
-boots — so the Next-standalone validator never runs.
+| Setting | Value |
+| :-- | :-- |
+| Node | 20 |
+| App type | **`other`** — not `next` |
+| Entry file | **`server.js`** (repo root) — Passenger's pinned startup file |
+| Output directory | *(empty)* |
+| Build script | `build` (`npm run build`) |
+| Package manager | npm |
+| Secrets | `.grow.env`, kept **outside** the deploy directory so redeploys preserve it |
+
+> **Why app type `other`, and what broke before.** From 2026-08-24 to 2026-12-29
+> every git deploy compiled and then failed with
+> `ERROR: Next.js build produced no standalone server or static output`. That line
+> comes from Hostinger's post-build check for app type `next`, which expects
+> `.next/standalone` or a static export. This app boots through our own root
+> `server.js` and produces neither, so the check can never pass. It is not raised by
+> `scripts/publish-to-passenger.mjs`, which always exits 0. The stored settings had
+> been auto-detected as `next` with output directory `.next` and no entry file;
+> archive uploads worked only because they were detected as `other` + `server.js`.
+> On 2026-12-29 the stored settings were set to those same values, so git builds
+> now take the path the archive builds always took. If a git deploy ever fails with
+> that error again, the settings have been re-detected: put them back (hPanel →
+> the website's Node.js deployment settings, or `PUT …/nodejs/builds/settings` in
+> the Hostinger API). Do not "fix" it with `output: 'standalone'` in
+> `next.config.ts` — that replaces `server.js`, which loads `.grow.env`, runs the
+> database bootstrap and starts the in-process workers.
+
+**Fallback: archive upload.** Same build, same result, useful when GitHub or the
+integration is unavailable:
 
 ```bash
 # from the repo root: build a source-only archive (tracked files, ~8MB)
@@ -29,20 +49,6 @@ Then upload it with the Hostinger MCP tool `hosting_deployJsApplication`
 `npm run build` server-side, runs our publish step, and restarts Passenger. Watch
 with `hosting_listJsDeployments`; ~3 min. Never include `.next`, `node_modules`,
 or `src/generated` — the server rebuilds them, and the 50MB cap is real.
-
-| Setting | Value |
-| :-- | :-- |
-| Source | **archive upload** (git auto-deploy is broken — see above) |
-| Node | 20 |
-| Detected type | `other`, entry `server.js` |
-| Build script | `npm run build` |
-| Start | **`server.js` at the repo root** — Passenger's pinned startup file |
-| Secrets | `.grow.env`, kept **outside** the deploy directory so redeploys preserve it |
-
-To restore git push-to-deploy, the website's Node.js app has to be re-provisioned
-in hPanel with the entry file set to `server.js` (or the app switched to
-`output: 'standalone'` in `next.config.ts`, which would also mean reworking
-`server.js`).
 
 > **The host stopped syncing the app root — the build does it.** Hostinger builds in
 > `<domain>/hbuilds/source/repository` and copies the output into `public_html`, but
