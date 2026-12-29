@@ -1,21 +1,28 @@
 # GROW — Hostinger Deployment Guide (free tier, $0)
 
-## Production today: growcdx.com — git deploy settings fixed, GitHub link missing
+## Production today: growcdx.com — deploy by archive until GitHub is reconnected
 
-> **State on 2026-12-29 — read this first.** The build settings that made every
-> git deploy fail are corrected (below), but **a push to `main` does not start a
-> build right now**: Hostinger's API lists no GitHub connection for the hosting
-> account (`GET /api/hosting/v1/git/installations` is empty for active, pending
-> and suspended), and the connection the September builds used
-> (`019eeac9-…`) answers "Git installation not found". The commit that
-> introduced this section was pushed and no build appeared. So the corrected
-> settings have **not yet been exercised by a git build**. To finish:
-> reconnect GitHub in hPanel (Websites → growcdx.com → Manage → Advanced → Git,
-> or the website's Node.js deployment settings), select `Oudoo/Grow` / `main`,
-> and **check the dialog still says app type "Other" and entry file `server.js`**
-> before saving, because reconnecting can re-run auto-detection. Then push, or
-> redeploy from hPanel. Until then, deploy by archive (further down), which does
-> not need the GitHub link.
+> **State on 2026-12-29 — read this first.**
+> - **Live build:** commit `97d81ce`, deployed by archive (`grow-deploy40.zip`,
+>   Hostinger build `01a2c233-…`), verified with `/api/health`, `/api/health/db` and
+>   the 200/307 sweep.
+> - **A push to `main` still starts no build.** Hostinger's API lists no GitHub
+>   connection for the hosting account (`GET /api/hosting/v1/git/installations` is
+>   empty for active, pending and suspended), and the connection the September
+>   builds used (`019eeac9-…`) answers "Git installation not found". To restore
+>   push-to-deploy, reconnect GitHub in hPanel (Websites → growcdx.com → Manage →
+>   Advanced → Git, or the website's Node.js deployment settings), select
+>   `Oudoo/Grow` / `main`, and **check the dialog still says app type "Other" and
+>   entry file `server.js`** before saving, because reconnecting can re-run
+>   auto-detection. Until then, deploy by archive (below).
+> - **A deploy empties `public_html` of everything that is not a subdomain folder.**
+>   The 2026-12-29 deploy deleted the hand-uploaded static mini-site
+>   `public_html/theater/` (19 files); `public_html/dawak/` (the `dawak.growcdx.com`
+>   subdomain) survived. `theater/` was restored from a copy taken beforehand — its
+>   16 images are the CDN's recompressed versions, so re-upload the originals if
+>   they matter. **Before every deploy, download anything in `public_html` that is
+>   not in this repo, and upload it again afterwards**, or move it into
+>   `apps/grow/public/` so the build owns it.
 
 With GitHub connected, pushing to `main` builds and deploys growcdx.com through
 Hostinger's GitHub integration. The website's stored Node.js build settings must

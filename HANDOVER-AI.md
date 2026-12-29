@@ -345,6 +345,11 @@ about 3 minutes), then Passenger restarts onto `hbuilds/versions/<uuid>/nodejs`.
   connection for the account, so a push starts no build at all and the new settings are
   untested by a git build. Reconnect GitHub in hPanel first (`DEPLOYMENT.md` has the steps);
   until then the archive route above is the way to deploy.
+- **Also 2026-12-29:** the production build now uses webpack (`next build --webpack`), because
+  Hostinger's build sandbox refuses loopback TCP and Turbopack's CSS step needs it; and an
+  archive deploy **deletes other folders in `public_html`** (it removed `theater/`, since
+  restored). Both are explained in `DEPLOYMENT.md`. Archive numbering continues from
+  `grow-deploy40.zip`.
 - Verify (§10.2) before believing a deploy: `/api/health` (a new field or the `pid`
   changing), `/api/health/db`, the runtime log's first 30 lines, and the 200/307 sweep.
 - Rollback: build the archive from the previous commit (`git archive <hash>`) and deploy it
