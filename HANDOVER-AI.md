@@ -338,11 +338,13 @@ Then `hosting_deployJsApplication` with `domain: growcdx.com`, `archivePath: <zi
 resolves `app_type: other`, `entry_file: server.js`, builds on the host (`npm run build`,
 about 3 minutes), then Passenger restarts onto `hbuilds/versions/<uuid>/nodejs`.
 
-- **Update, 2026-12-29: a `git push` to `main` now deploys.** The git build used to fail
-  Hostinger's Next-standalone check because the website's stored build settings said app type
-  `next`. They are now `other` + entry file `server.js`, the values the archive builds always
-  ran with, so a push builds and deploys the same way. The archive route above still works as
-  a fallback. See `DEPLOYMENT.md` for the settings and what to do if they are re-detected.
+- **Update, 2026-12-29: the git build's failure cause is removed, but pushes do not build yet.**
+  The git build used to fail Hostinger's Next-standalone check because the website's stored
+  build settings said app type `next`. They are now `other` + entry file `server.js`, the
+  values the archive builds always ran with. However Hostinger currently lists no GitHub
+  connection for the account, so a push starts no build at all and the new settings are
+  untested by a git build. Reconnect GitHub in hPanel first (`DEPLOYMENT.md` has the steps);
+  until then the archive route above is the way to deploy.
 - Verify (§10.2) before believing a deploy: `/api/health` (a new field or the `pid`
   changing), `/api/health/db`, the runtime log's first 30 lines, and the 200/307 sweep.
 - Rollback: build the archive from the previous commit (`git archive <hash>`) and deploy it
@@ -1004,9 +1006,9 @@ VEXA_WEBHOOK_SECRET=<openssl rand -hex 24>
 ## 10. Operations runbook
 
 ### 10.1 Deploy
-§3.7. Since 2026-12-29 a push to `main` deploys on its own. For an archive deploy, commit
-first (the archive is built from `git archive HEAD`) and push after it completes, so the two
-builds do not queue behind each other.
+§3.7. Deploy by archive: commit first (the archive is built from `git archive HEAD`). Once
+the GitHub connection is restored in hPanel, a push to `main` deploys on its own; then push
+after an archive build completes so the two do not queue behind each other.
 
 ### 10.2 Verify a deploy (do all four)
 1. `curl -s https://growcdx.com/api/health` — a field only the new build has, or a changed
@@ -1146,8 +1148,9 @@ Anthropic helper needs them.
 3. **Owner: external uptime monitor** on `https://growcdx.com/api/health/db`, 5-minute
    interval. Nothing pages anyone today.
 4. **Reclaim `nodejs/stderr.log`** (6.7 GB) — §10.9.
-5. ~~Git auto-deploy noise~~ — resolved 2026-12-29: the stored build settings are `other` +
-   `server.js`, so a push to `main` deploys (§3.7, `DEPLOYMENT.md`).
+5. **Git deploy**: the failing-build cause is fixed (stored settings are `other` + `server.js`,
+   2026-12-29), but the Hostinger↔GitHub connection is gone, so pushes start no build.
+   Owner: reconnect GitHub in hPanel, then confirm one push deploys (§3.7, `DEPLOYMENT.md`).
 6. **Purge the 32 old queue rows** (console → Purge finished queue rows) once the first real
    jobs have run; cosmetic.
 7. **WhatsApp / Telegram group agent** — deferred by the owner. Constraint found: a bot cannot

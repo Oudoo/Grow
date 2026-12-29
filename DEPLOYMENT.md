@@ -1,10 +1,25 @@
 # GROW — Hostinger Deployment Guide (free tier, $0)
 
-## Production today: growcdx.com — push to `main` deploys
+## Production today: growcdx.com — git deploy settings fixed, GitHub link missing
 
-Pushing to `main` builds and deploys growcdx.com through Hostinger's GitHub
-integration. The website's stored Node.js build settings must stay as below —
-they are what a git build runs with:
+> **State on 2026-12-29 — read this first.** The build settings that made every
+> git deploy fail are corrected (below), but **a push to `main` does not start a
+> build right now**: Hostinger's API lists no GitHub connection for the hosting
+> account (`GET /api/hosting/v1/git/installations` is empty for active, pending
+> and suspended), and the connection the September builds used
+> (`019eeac9-…`) answers "Git installation not found". The commit that
+> introduced this section was pushed and no build appeared. So the corrected
+> settings have **not yet been exercised by a git build**. To finish:
+> reconnect GitHub in hPanel (Websites → growcdx.com → Manage → Advanced → Git,
+> or the website's Node.js deployment settings), select `Oudoo/Grow` / `main`,
+> and **check the dialog still says app type "Other" and entry file `server.js`**
+> before saving, because reconnecting can re-run auto-detection. Then push, or
+> redeploy from hPanel. Until then, deploy by archive (further down), which does
+> not need the GitHub link.
+
+With GitHub connected, pushing to `main` builds and deploys growcdx.com through
+Hostinger's GitHub integration. The website's stored Node.js build settings must
+stay as below — they are what a git build runs with:
 
 | Setting | Value |
 | :-- | :-- |
@@ -33,8 +48,8 @@ they are what a git build runs with:
 > `next.config.ts` — that replaces `server.js`, which loads `.grow.env`, runs the
 > database bootstrap and starts the in-process workers.
 
-**Fallback: archive upload.** Same build, same result, useful when GitHub or the
-integration is unavailable:
+**Archive upload.** Same build, same result, and the only working route while the
+GitHub link is missing:
 
 ```bash
 # from the repo root: build a source-only archive (tracked files, ~8MB)
